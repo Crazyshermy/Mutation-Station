@@ -154,6 +154,9 @@ button.go{background:var(--acc);color:#10281a;border-color:var(--acc);font-weigh
 #battle .mid b{font-family:'Jersey 10',system-ui,sans-serif;font-weight:400;font-size:37.333px;line-height:28.6px}
 .ov .big{font-family:'Jersey 10',system-ui,sans-serif;font-weight:400;font-size:40px}
 
+html,body{touch-action:manipulation}
+#hatch{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
 #lb li{cursor:pointer}.xchip{display:inline-block;margin-top:6px;background:#2a1530;border:1px solid #e0505a;color:#ffd7da;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
 
 .navrow{position:sticky;bottom:-30px;margin:14px -14px -30px;padding:12px 14px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(#120a2000,#120a20f2 28%);z-index:3}
@@ -1143,6 +1146,7 @@ $('breed').onclick=()=>{ac();if(!breedSel){breedSel=[];renderLab();return}
 let H={egg:null,taps:0,need:5,done:false,inst:null};
 const hc=$('hc'),hcx=hc.getContext('2d');
 function startHatch(e){H={egg:e,taps:0,need:e.rarity==='mythic'?8:e.rarity==='rare'?6:5,done:false,inst:null};$('hatch').classList.add('on');{const lb=eggLabel(e);$('ht').textContent=e.rarity==='common'?'A '+lb:(e.rarity==='rare'?'A rare '+lb:'A MYTHIC '+lb)}$('ht').className='r-'+e.rarity;$('hs').textContent='Tap to crack it open';$('hb').style.visibility='hidden'}
+{let lastTE=0;$('hatch').addEventListener('touchend',e=>{const n=Date.now();if(n-lastTE<400&&!e.target.closest('button'))e.preventDefault();lastTE=n},{passive:false})}
 hc.addEventListener('pointerdown',()=>{if(H.done||!H.egg)return;H.taps++;SFX.crack(H.taps);Sound.fx('knock');buzz(15+H.taps*4);hc.classList.remove('wob');void hc.offsetWidth;hc.classList.add('wob');
  $('hs').textContent=H.taps<H.need-1?['Something moved…','It’s warm…','Crack!','Almost…','It’s coming!','Tap tap tap!','Hold on!'][Math.min(6,H.taps-1)]:'One more!';
  if(H.taps>=H.need)doHatch()});
