@@ -1113,11 +1113,13 @@ function openBoard(r,owner){const el=sheet(),box=el.querySelector('.msin');box.i
  if(i){const cx2=c.getContext('2d');const tick=()=>{if(!el.classList.contains('on')||!c.isConnected)return;const t=now();MS.update(i,t);cx2.putImageData(MS.render(i,t),0,0);requestAnimationFrame(tick)};tick()}}
 
 /* ---------- web version: leaderboard player name ---------- */
-function pnameUI(){const e=$('pnm');if(!e)return;e.textContent='';e.append('Playing as ');const b=document.createElement('b');b.textContent=Store.pname();e.appendChild(b);e.append(' · ');const k=document.createElement('button');k.className='lnk';k.textContent='Change name';k.onclick=()=>{ac();editPname()};e.appendChild(k)}
+function pnameUI(){const e=$('pnm');if(!e)return;e.textContent='';if(!Store.hasDB()){return}e.append('Playing as ');const b=document.createElement('b');b.textContent=Store.pname();e.appendChild(b);e.append(' · ');const k=document.createElement('button');k.className='lnk';k.textContent='Change name';k.onclick=()=>{ac();editPname()};e.appendChild(k)}
 function editPname(){const el=sheet(),box=el.querySelector('.msin');box.innerHTML='';el.classList.add('on');const h=document.createElement('div');h.className='mname';h.textContent='Your leaderboard name';box.appendChild(h);
  const inp=document.createElement('input');inp.type='text';inp.maxLength=16;inp.value=Store.pname();inp.className='minput';inp.setAttribute('aria-label','Your name, up to 16 characters');box.appendChild(inp);
  const hint=document.createElement('p');hint.className='sub';hint.textContent='Up to 16 characters. Everyone playing sees this next to your monsters.';box.appendChild(hint);
  const row=document.createElement('div');row.className='macts';row.appendChild(btn('Save','go',()=>{const v=cleanName(inp.value);if(v){S.pname=v;save(true)}pnameUI();closeMon();renderLB()}));row.appendChild(btn('Cancel','',closeMon));box.appendChild(row);setTimeout(()=>{inp.focus();inp.select()},50)}
+
+Store.onLB(()=>pnameUI());
 
 function renderLab(){pnameUI();renderLB();renderDaily();const eg=$('eggs');eg.innerHTML='';$('eggn').textContent=S.eggs.length+'/'+BAG_MAX;
  if(!S.eggs.length)eg.appendChild(Object.assign(document.createElement('div'),{className:'empty',textContent:'No eggs. Search the grounds to find some.'}));
