@@ -2,15 +2,23 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Leaderboard: everyone can read it; each player can only write their own entry.
+    // Leaderboard: everyone can read it. Each player writes only their own entry,
+    // except that redeeming a move code empties the old device's entry.
     match /board/{uid} {
       allow read: if true;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['j', 'pname', 'updated'])
-        && request.resource.data.j is string
-        && request.resource.data.j.size() < 100000
-        && (request.resource.data.pname == null
-            || (request.resource.data.pname is string && request.resource.data.pname.size() <= 16));
+      allow create, update: if request.auth != null && (
+        (request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['j', 'pname', 'updated'])
+          && request.resource.data.j is string
+          && request.resource.data.j.size() < 100000
+          && (request.resource.data.pname == null
+              || (request.resource.data.pname is string && request.resource.data.pname.size() <= 16)))
+        || (request.resource.data.keys().hasOnly(['j', 'pname', 'updated', 'via'])
+          && request.resource.data.j == '{"mons":[]}'
+          && request.resource.data.via is string
+          && get(/databases/$(database)/documents/transfers/$(request.resource.data.via)).data.from == uid
+          && get(/databases/$(database)/documents/transfers/$(request.resource.data.via)).data.used == request.auth.uid)
+      );
     }
 
     // Saves: private to each player.
@@ -19,6 +27,31 @@ service cloud.firestore {
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.j is string
         && request.resource.data.j.size() < 900000;
+    }
+
+    // Move codes: readable only by someone who knows the code; used once; expire after a day.
+    match /transfers/{code} {
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['j', 'from', 'exp', 'used'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.used == null
+        && request.resource.data.j is string
+        && request.resource.data.j.size() < 900000
+        && request.resource.data.exp is int
+        && request.resource.data.exp < request.time.toMillis() + 90000000;
+      allow update: if request.auth != null && resource.data.used == null && (
+        (resource.data.from == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['j', 'exp'])
+          && request.resource.data.j is string
+          && request.resource.data.j.size() < 900000
+          && request.resource.data.exp < request.time.toMillis() + 90000000)
+        || (resource.data.from != request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used'])
+          && request.resource.data.used == request.auth.uid
+          && request.time.toMillis() < resource.data.exp)
+      );
     }
   }
 }

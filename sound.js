@@ -190,9 +190,9 @@ function frog(near){const c=A.ctx,t=c.currentTime+.02;[0,.11].forEach(d=>{const 
 
 /* ---------- settings panel ---------- */
 let panel=null;
-function openSettings(){ensure();if(!panel){panel=document.createElement('div');panel.id='sndp';panel.innerHTML='<div class="sbox"><h3>Sound</h3>'+[['music','Music'],['sfx','Sound effects'],['amb','Ambience']].map(([k,l])=>'<label><span>'+l+'</span><input type="range" min="0" max="100" data-k="'+k+'"></label>').join('')+'<button class="go" id="sndclose">Done</button></div>';document.body.appendChild(panel);
-  panel.querySelectorAll('input').forEach(i=>{i.oninput=()=>{SET[i.dataset.k]=i.value/100;applyVol()};i.onchange=()=>{try{Store.d.settings=Object.assign({},SET);Store.save(false)}catch(e){}}});
+function openSettings(){ensure();if(!panel){panel=document.createElement('div');panel.id='sndp';panel.innerHTML='<div class="sbox"><h3>Sound</h3>'+[['music','Music'],['sfx','Sound effects'],['amb','Ambience']].map(([k,l])=>'<label><span>'+l+'</span><input type="range" min="0" max="100" data-k="'+k+'"></label>').join('')+'<div id="sxtra"></div><button class="go" id="sndclose">Done</button></div>';document.body.appendChild(panel);try{if(window.__settingsExtra)window.__settingsExtra(panel.querySelector('#sxtra'))}catch(e){}
+  panel.querySelectorAll('input[type=range]').forEach(i=>{i.oninput=()=>{SET[i.dataset.k]=i.value/100;applyVol()};i.onchange=()=>{try{Store.d.settings=Object.assign({},SET);Store.save(false)}catch(e){}}});
   panel.querySelector('#sndclose').onclick=()=>panel.classList.remove('on');panel.onclick=e=>{if(e.target===panel)panel.classList.remove('on')}}
- panel.querySelectorAll('input').forEach(i=>i.value=Math.round(SET[i.dataset.k]*100));panel.classList.add('on')}
+ panel.querySelectorAll('input[type=range]').forEach(i=>i.value=Math.round(SET[i.dataset.k]*100));try{if(window.__settingsOpen)window.__settingsOpen()}catch(e){}panel.classList.add('on')}
 document.addEventListener('visibilitychange',()=>{try{if(!LIVE)return;if(document.hidden)LIVE.ctx.suspend();else LIVE.ctx.resume()}catch(e){}});
 return{ensure,music,duck,voice,growl,fx,step,ambStart,ambStop,ambLevel,ambUpdate,openSettings,flag(k,v){flags[k]=!!v},sfxBus:()=>{ensure();return LIVE?LIVE.sfx:null},ctx:()=>{ensure();return LIVE?LIVE.ctx:null},render,wav}})();

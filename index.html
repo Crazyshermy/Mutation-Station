@@ -167,6 +167,8 @@ html,body{touch-action:manipulation}
 .navrow{position:sticky;bottom:-30px;margin:14px -14px -30px;padding:12px 14px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(#120a2000,#120a20f2 28%);z-index:3}
 body:has(#lab.on) #gear{bottom:calc(env(safe-area-inset-bottom) + 84px)}
 
+#sxtra{margin-top:14px;padding-top:12px;border-top:1px solid #3a2766}#sxtra h3{margin:0 0 6px;font-size:16px}#sxtra .mvh{font-size:13px;color:#a897d0;margin:6px 0;line-height:1.35}#sxtra .mvwarn{color:#ffd166}#sxtra .mvrow{display:flex;gap:8px}#sxtra .mvrow button{flex:1;margin-top:8px}#sxtra .mvcode{font-family:'Jersey 10',system-ui,sans-serif;font-size:42px;letter-spacing:3px;text-align:center;color:#7cf0a2;background:#120a26;border:1px solid #3a2766;border-radius:12px;padding:6px 0;margin:6px 0;user-select:all;-webkit-user-select:all}#sxtra .mvin{width:100%;box-sizing:border-box;text-transform:uppercase;letter-spacing:2px;font-size:20px;text-align:center}
+
 .lnk{background:none;border:0;padding:0;color:var(--ac,#7cf0a2);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 
 </style>
@@ -236,6 +238,8 @@ const Store=(()=>{const LS='ms_game_v1',LVP=3;
   const base=rNew?Object.assign({},L,Rm):Object.assign({},Rm,L);const out=Object.assign(base,{mons:[...by.values()].map(fixMon),eggs,tomb});
   const spots=Object.assign({},(rNew?Rm.spots:L.spots)||{});for(const k in spots){const e=spots[k];if(e&&(seen.has(e.id)||T.has(e.id)))spots[k]=null}out.spots=spots;
   out.firstTime=!!(L.firstTime&&Rm.firstTime);if(Rm.legacy&&!(L.mons||[]).length)out.gift=true;delete out.legacy;return out}
+ function importSave(obj){const keep=new Set([...(obj.mons||[]).map(m=>m.id),...(obj.eggs||[]).map(e=>e.id)]),t=[...(d.tomb||[]),...(obj.tomb||[])];(d.mons||[]).forEach(m=>{if(!keep.has(m.id))t.push(m.id)});(d.eggs||[]).forEach(e=>{if(e&&!keep.has(e.id))t.push(e.id)});Object.values(d.spots||{}).forEach(e=>{if(e&&!keep.has(e.id))t.push(e.id)});
+  const nd=Object.assign({},obj,{tomb:[...new Set(t)].slice(-400),updated:Date.now()});nd.mons=(nd.mons||[]).map(fixMon);delete nd.moveOut;apply(nd);base=0;saveLocal()}
  function apply(nd){for(const k of Object.keys(d))delete d[k];Object.assign(d,nd);saveLocal();adoptCbs.forEach(f=>{try{f()}catch(e){}})}
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  let base=0,skew=0;const clock=()=>Date.now()+skew;
@@ -278,7 +282,7 @@ const Store=(()=>{const LS='ms_game_v1',LVP=3;
   DB.collection('board').onSnapshot(snap=>{const rows=[];snap.docs.forEach(doc=>{const v=doc.data()||{};(Array.isArray(v.mons)?v.mons:[]).slice(0,12).forEach(m=>{const seed=m.seed|0;if(!seed)return;rows.push({uid:doc.id,name:typeof m.name==='string'?m.name.replace(/[\u0000-\u001f]/g,'').slice(0,16):null,seed,stage:[1,2,3].includes(m.stage)?m.stage:2,mods:cleanMods(m.mods),base:cleanBase(m.base,seed),power:Math.max(0,Math.min(1e7,+m.power||0)),boss:Math.max(1,Math.min(1e5,m.boss|0))})})});lb=rows;lbCbs.forEach(f=>{try{f()}catch(e){}})},()=>{});
   syncUp()}
  setTimeout(init,0);
- return{season:null,d,save,clock,daily,ev,claim,dailyReady,streakNow,goalText:id=>(GOALS[id]||{}).txt||id,onGoal:f=>goalCbs.push(f),tomb:id=>{(d.tomb=d.tomb||[]).push(id);if(d.tomb.length>300)d.tomb.shift()},instOf,monPower,totalLv,powerOf,lb:()=>lb,onLB:f=>lbCbs.push(f),onAdopt:f=>adoptCbs.push(f),uid:()=>UID,user:()=>USER,hasDB:()=>!!DB,pname:()=>pnameOf(),canPost:()=>(CANW===false||BOARDOK===false)?false:(CANW===true||BOARDOK===true)?true:null}})();
+ return{season:null,d,save,clock,daily,ev,claim,dailyReady,streakNow,goalText:id=>(GOALS[id]||{}).txt||id,onGoal:f=>goalCbs.push(f),tomb:id=>{(d.tomb=d.tomb||[]).push(id);if(d.tomb.length>300)d.tomb.shift()},instOf,monPower,totalLv,powerOf,lb:()=>lb,onLB:f=>lbCbs.push(f),onAdopt:f=>adoptCbs.push(f),uid:()=>UID,user:()=>USER,hasDB:()=>!!DB,importSave,syncNow:()=>syncUp(),pname:()=>pnameOf(),canPost:()=>(CANW===false||BOARDOK===false)?false:(CANW===true||BOARDOK===true)?true:null}})();
 
 </script>
 <script src="sound.js"></script>
@@ -1128,6 +1132,61 @@ function editPname(){const el=sheet(),box=el.querySelector('.msin');box.innerHTM
  const row=document.createElement('div');row.className='macts';row.appendChild(btn('Save','go',()=>{const v=cleanName(inp.value);if(v){S.pname=v;save(true)}pnameUI();closeMon();renderLB()}));row.appendChild(btn('Cancel','',closeMon));box.appendChild(row);setTimeout(()=>{inp.focus();inp.select()},50)}
 
 Store.onLB(()=>pnameUI());
+/* ---------- web version: move progress to another device with a code ---------- */
+const MV_AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',MV_DAY=86400000;
+const mvFmt=c=>c.slice(0,4)+'-'+c.slice(4);
+const mvNorm=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/[O]/g,'0').replace(/[IL]/g,'1');
+function mvSnap(){const o=JSON.parse(JSON.stringify(S));delete o.moveOut;return o}
+function mvMsg(box,txt,cls){const p=document.createElement('p');p.className='mvh'+(cls?' '+cls:'');p.textContent=txt;box.appendChild(p);return p}
+function mvBtn(txt,cls,fn){const b=document.createElement('button');b.textContent=txt;if(cls)b.className=cls;b.onclick=()=>{ac();fn(b)};return b}
+let mvEl=null;
+window.__settingsExtra=el=>{mvEl=el;const t=el.parentNode&&el.parentNode.querySelector('h3');if(t)t.textContent='Settings';mvHome()};
+try{$('gear').setAttribute('aria-label','Settings')}catch(e){}
+window.__settingsOpen=()=>{if(mvEl)mvHome()};
+function mvHome(){const el=mvEl;el.textContent='';const h=document.createElement('h3');h.textContent='Move my progress';el.appendChild(h);
+ if(!window.__msMove||!Store.hasDB()){mvMsg(el,'Moving progress needs an internet connection. Try again in a moment.');return}
+ mvMsg(el,'Playing somewhere else, like the home-screen app or a new phone? Get a code here, then enter it there.');
+ const row=document.createElement('div');row.className='mvrow';row.appendChild(mvBtn(S.moveOut&&S.moveOut.exp>Date.now()?'Show my code':'Get a code','',mvGet));row.appendChild(mvBtn('Enter a code','',mvEnter));el.appendChild(row)}
+async function mvGet(btn){const el=mvEl;btn.disabled=true;btn.textContent='Making a code…';
+ try{let code=S.moveOut&&S.moveOut.exp>Date.now()?S.moveOut.code:null,exp=code?S.moveOut.exp:Date.now()+MV_DAY;
+  for(let tries=0;tries<4;tries++){if(!code){code='';for(let i=0;i<8;i++)code+=MV_AB[Math.floor(Math.random()*MV_AB.length)]}
+   try{await window.__msMove.put(code,mvSnap(),exp);break}catch(e){if(S.moveOut&&S.moveOut.code===code)throw e;code=null}}
+  if(!code)throw new Error('no code');S.moveOut={code,exp};save();
+  el.textContent='';const h=document.createElement('h3');h.textContent='Your code';el.appendChild(h);
+  const c=document.createElement('div');c.className='mvcode';c.textContent=mvFmt(code);el.appendChild(c);
+  const hrs=Math.max(1,Math.round((exp-Date.now())/3600000));
+  mvMsg(el,'On your other device, open Settings → Move my progress → Enter a code. Works once, for the next '+hrs+' hour'+(hrs>1?'s':'')+'.');
+  mvMsg(el,'Once it’s used, this device starts fresh. Anything you do here after now won’t move, so use it soon.','mvwarn');
+  const row=document.createElement('div');row.className='mvrow';row.appendChild(mvBtn('Copy code','',b=>{try{navigator.clipboard.writeText(mvFmt(code));b.textContent='Copied!'}catch(e){b.textContent=mvFmt(code)}}));row.appendChild(mvBtn('Back','',mvHome));el.appendChild(row)}
+ catch(e){btn.disabled=false;btn.textContent='Get a code';mvMsg(mvEl,'Couldn’t make a code. Check your connection and try again.','mvwarn')}}
+function mvEnter(){const el=mvEl;el.textContent='';const h=document.createElement('h3');h.textContent='Enter a code';el.appendChild(h);
+ const inp=document.createElement('input');inp.type='text';inp.className='minput mvin';inp.placeholder='XXXX-XXXX';inp.maxLength=9;inp.autocapitalize='characters';inp.autocomplete='off';inp.spellcheck=false;inp.setAttribute('aria-label','Code from your other device');el.appendChild(inp);
+ const note=mvMsg(el,'Type the code shown on your other device.');
+ const row=document.createElement('div');row.className='mvrow';
+ const go=mvBtn('Move here','go',()=>mvCheck(mvNorm(inp.value),note,go));row.appendChild(go);row.appendChild(mvBtn('Back','',mvHome));el.appendChild(row);setTimeout(()=>inp.focus(),60)}
+async function mvCheck(code,note,go){if(code.length!==8){note.textContent='Codes are 8 letters and numbers, like K7QX-29MB.';note.className='mvh mvwarn';return}
+ go.disabled=true;go.textContent='Checking…';let t=null,me=null;
+ try{t=await window.__msMove.get(code);me=await window.__msMove.uid()}catch(e){}
+ go.disabled=false;go.textContent='Move here';note.className='mvh mvwarn';
+ if(!t){note.textContent='That code doesn’t exist. Check it and try again.';return}
+ if(t.from===me){note.textContent='That’s this device’s own code. Enter it on your other device.';return}
+ if(t.used){note.textContent='That code has already been used.';return}
+ if(Date.now()>t.exp){note.textContent='That code has expired. Get a new one on your other device.';return}
+ if(!t.save||!Array.isArray(t.save.mons)){note.textContent='That code didn’t work. Get a new one and try again.';return}
+ const el=mvEl;el.textContent='';const h=document.createElement('h3');h.textContent='Move progress here?';el.appendChild(h);
+ const n=t.save.mons.length,ne=(t.save.eggs||[]).length;mvMsg(el,'Bringing '+n+' monster'+(n===1?'':'s')+' and '+ne+' egg'+(ne===1?'':'s')+' to this device.');
+ if(S.mons.length)mvMsg(el,'This replaces the '+S.mons.length+' monster'+(S.mons.length===1?'':'s')+' on this device. They can’t be brought back.','mvwarn');
+ const row=document.createElement('div');row.className='mvrow';
+ const ok=mvBtn('Move it','go',async b=>{b.disabled=true;b.textContent='Moving…';try{await window.__msMove.claim(code,t.from);Store.importSave(t.save);await Store.syncNow();try{sessionStorage.setItem('ms_moved',String(n))}catch(e){}location.reload()}catch(e){b.disabled=false;b.textContent='Move it';mvMsg(el,'That didn’t work. The code may have just been used or expired.','mvwarn')}});
+ row.appendChild(ok);row.appendChild(mvBtn('Cancel','',mvHome));el.appendChild(row)}
+/* the device that gave its progress away starts fresh once the code is used */
+async function mvWatch(){if(!S.moveOut||!window.__msMove)return;const mo=S.moveOut;let t=null,me=null;try{t=await window.__msMove.get(mo.code);me=await window.__msMove.uid()}catch(e){return}
+ if(t&&t.used&&t.used!==me){Store.importSave({tips:S.tips,settings:S.settings,firstTime:true,mons:[],eggs:[],spots:{}});await Store.syncNow();try{sessionStorage.setItem('ms_movedout','1')}catch(e){}location.reload();return}
+ if(!t||Date.now()>mo.exp+60000){delete S.moveOut;save()}}
+setTimeout(mvWatch,3500);setInterval(()=>{if(!document.hidden)mvWatch()},30000);
+try{const n=sessionStorage.getItem('ms_moved'),o=sessionStorage.getItem('ms_movedout');sessionStorage.removeItem('ms_moved');sessionStorage.removeItem('ms_movedout');
+ if(n!==null)setTimeout(()=>toast('Welcome back! Your progress moved here.',4200),700);
+ if(o)setTimeout(()=>toast('Your progress moved to your other device, so this one is starting fresh.',5200),700)}catch(e){}
 
 function renderLab(){pnameUI();renderLB();renderDaily();const eg=$('eggs');eg.innerHTML='';$('eggn').textContent=S.eggs.length+'/'+BAG_MAX;
  if(!S.eggs.length)eg.appendChild(Object.assign(document.createElement('div'),{className:'empty',textContent:'No eggs. Search the grounds to find some.'}));
