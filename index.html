@@ -215,8 +215,8 @@ body:has(#lab.on) #gear{bottom:calc(env(safe-area-inset-bottom) + 84px)}
 </section>
 </main></div>
 <canvas id="fx"></canvas>
-<script src="fbsdk.js"></script>
-<script src="engine.js"></script>
+<script src="fbsdk.js?v=e33828cb"></script>
+<script src="engine.js?v=e42112cb"></script>
 <script>
 /* ===== shared save: local + account sync + leaderboard ===== */
 const Store=(()=>{const LS='ms_game_v1',LVP=3;
@@ -285,7 +285,7 @@ const Store=(()=>{const LS='ms_game_v1',LVP=3;
  return{season:null,d,save,clock,daily,ev,claim,dailyReady,streakNow,goalText:id=>(GOALS[id]||{}).txt||id,onGoal:f=>goalCbs.push(f),tomb:id=>{(d.tomb=d.tomb||[]).push(id);if(d.tomb.length>300)d.tomb.shift()},instOf,monPower,totalLv,powerOf,lb:()=>lb,onLB:f=>lbCbs.push(f),onAdopt:f=>adoptCbs.push(f),uid:()=>UID,user:()=>USER,hasDB:()=>!!DB,importSave,syncNow:()=>syncUp(),pname:()=>pnameOf(),canPost:()=>(CANW===false||BOARDOK===false)?false:(CANW===true||BOARDOK===true)?true:null}})();
 
 </script>
-<script src="sound.js"></script>
+<script src="sound.js?v=9183b1ec"></script>
 <script>
 const Battle=(()=>{
 
